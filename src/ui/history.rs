@@ -13,6 +13,7 @@ pub fn render_history(
     area:   Rect,
     history: &[TestResult],
     scroll:  usize,
+    show_ping: bool,
     c:       &ThemeColors,
 ) {
     let block = Block::default()
@@ -23,7 +24,7 @@ pub fn render_history(
                 Style::default().fg(c.text).add_modifier(Modifier::BOLD),
             ),
             Span::styled(
-                "  [↑↓] scroll  [q] back ──",
+                "  [↑↓] scroll  [p] ping  [q] back ──",
                 Style::default().fg(c.text_muted),
             ),
         ]))
@@ -42,7 +43,7 @@ pub fn render_history(
         return;
     }
 
-    let header = ListItem::new(Line::from(vec![
+    let mut header_spans = vec![
         Span::styled(
             format!("{:<17} ", "TIMESTAMP"),
             Style::default().fg(c.text_faint).add_modifier(Modifier::BOLD),
@@ -55,15 +56,18 @@ pub fn render_history(
             format!("{:<12}", "▲ UL Mbps"),
             Style::default().fg(c.ul_primary).add_modifier(Modifier::BOLD),
         ),
-        Span::styled(
+    ];
+    if show_ping {
+        header_spans.push(Span::styled(
             format!("{:<10}", "PING ms"),
             Style::default().fg(c.accent_green).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(
-            "SERVER",
-            Style::default().fg(c.text_muted).add_modifier(Modifier::BOLD),
-        ),
-    ]));
+        ));
+    }
+    header_spans.push(Span::styled(
+        "SERVER",
+        Style::default().fg(c.text_muted).add_modifier(Modifier::BOLD),
+    ));
+    let header = ListItem::new(Line::from(header_spans));
 
     let rows: Vec<ListItem> = history
         .iter()
@@ -91,7 +95,7 @@ pub fn render_history(
                 c.text_muted
             };
 
-            ListItem::new(Line::from(vec![
+            let mut spans = vec![
                 Span::styled(
                     format!("{:<17} ", ts),
                     Style::default().fg(c.text_muted),
@@ -104,15 +108,18 @@ pub fn render_history(
                     format!("{:<12.2}", r.upload_mbps),
                     Style::default().fg(ul_col).add_modifier(Modifier::BOLD),
                 ),
-                Span::styled(
+            ];
+            if show_ping {
+                spans.push(Span::styled(
                     format!("{:<10.0}", r.ping_ms),
                     Style::default().fg(c.text_muted),
-                ),
-                Span::styled(
-                    r.server_name.as_str(),
-                    Style::default().fg(c.text_faint),
-                ),
-            ]))
+                ));
+            }
+            spans.push(Span::styled(
+                r.server_name.as_str(),
+                Style::default().fg(c.text_faint),
+            ));
+            ListItem::new(Line::from(spans))
         })
         .collect();
 

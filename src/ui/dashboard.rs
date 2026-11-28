@@ -19,7 +19,7 @@ pub fn render(f: &mut Frame, state: &AppState) {
 
     match &state.phase {
         Phase::History => {
-            history::render_history(f.buffer_mut(), inner, &state.history, state.history_scroll, &c);
+            history::render_history(f.buffer_mut(), inner, &state.history, state.history_scroll, state.show_ping, &c);
             return;
         }
         Phase::Help => {
@@ -497,28 +497,38 @@ fn render_history_graph(buf: &mut Buffer, area: Rect, state: &AppState, c: &Them
     draw_hrule(buf, canvas.x, mid_grid_y, canvas.width, c.divider);
     draw_hrule(buf, canvas.x, bottom_axis_y, canvas.width, c.divider);
     draw_vrule(buf, canvas.x, canvas.y, canvas.height, c.divider);
-    for y in canvas.y..canvas.y + canvas.height {
-        buf[(canvas.x + canvas.width - 1, y)].set_char('│').set_fg(c.text_faint);
+    // Right-side vertical axis ruler: only shown when ping is visible
+    if state.show_ping {
+        for y in canvas.y..canvas.y + canvas.height {
+            buf[(canvas.x + canvas.width - 1, y)].set_char('│').set_fg(c.text_faint);
+        }
     }
     buf[(canvas.x, bottom_axis_y)].set_char('└').set_fg(c.divider);
-    buf[(canvas.x + canvas.width - 1, bottom_axis_y)]
-        .set_char('┘')
-        .set_fg(c.text_faint);
+    if state.show_ping {
+        buf[(canvas.x + canvas.width - 1, bottom_axis_y)]
+            .set_char('┘')
+            .set_fg(c.text_faint);
+    }
 
     draw_history_legend(
         buf,
         Rect { x: chart_area.x + left_axis_w, y: header_y, width: chart_area.width - left_axis_w - right_axis_w, height: 1 },
         c,
+        state.show_ping,
     );
 
     let left_axis_area = Rect { x: chart_area.x, y: canvas.y, width: left_axis_w, height: canvas.height };
     let right_axis_area = Rect { x: canvas.x + canvas.width + 1, y: canvas.y, width: right_axis_w.saturating_sub(1), height: canvas.height };
     draw_axis_labels(buf, left_axis_area, c, &left_labels, false, Some("Mbps"));
-    draw_axis_labels(buf, right_axis_area, c, &right_labels, true, Some("ms"));
+    if state.show_ping {
+        draw_axis_labels(buf, right_axis_area, c, &right_labels, true, Some("ms"));
+    }
 
     draw_series(buf, canvas, &dl_values, throughput_min, throughput_max, c.dl_primary);
     draw_series(buf, canvas, &ul_values, throughput_min, throughput_max, c.ul_primary);
-    draw_series(buf, canvas, &ping_values, ping_min, ping_max, c.accent_green);
+    if state.show_ping {
+        draw_series(buf, canvas, &ping_values, ping_min, ping_max, c.accent_green);
+    }
 
     let left_x_label = if start == 0 {
         "oldest".to_string()
@@ -675,7 +685,7 @@ fn render_help(buf: &mut Buffer, area: Rect, c: &ThemeColors) {
     }
 
     let pw = area.width.min(58);
-    let ph = area.height.min(16);
+    let ph = area.height.min(18);
     let pop = Rect {
         x: area.x + area.width.saturating_sub(pw) / 2,
         y: area.y + area.height.saturating_sub(ph) / 2,
@@ -692,6 +702,7 @@ fn render_help(buf: &mut Buffer, area: Rect, c: &ThemeColors) {
         ("h",     "Open history browser"),
         ("e",     "Export result as JSON"),
         ("t",     "Toggle dark / light theme"),
+        ("p",     "Toggle ping on history chart"),
         ("↑ ↓",   "Scroll history"),
         ("← →",   "Pan dashboard TEST HISTORY"),
         ("Home End", "Jump to oldest / newest graph"),
@@ -863,8 +874,11 @@ fn axis_triplet(min: f64, max: f64) -> [f64; 3] {
     [max, (min + max) / 2.0, min]
 }
 
-fn draw_history_legend(buf: &mut Buffer, area: Rect, c: &ThemeColors) {
-    let items = [("▼ DL", c.dl_primary), ("▲ UL", c.ul_primary), ("● Ping", c.accent_green)];
+fn draw_history_legend(buf: &mut Buffer, area: Rect, c: &ThemeColors, show_ping: bool) {
+    let mut items: Vec<(&str, Color)> = vec![("▼ DL", c.dl_primary), ("▲ UL", c.ul_primary)];
+    if show_ping {
+        items.push(("● Ping", c.accent_green));
+    }
     let total_width: u16 = items
         .iter()
         .enumerate()
@@ -877,6 +891,12 @@ fn draw_history_legend(buf: &mut Buffer, area: Rect, c: &ThemeColors) {
         }
         px(buf, x, area.y, label, *color, Modifier::BOLD);
         x += label.len() as u16;
+    }
+    // Show toggle hint after legend
+    let hint = if show_ping { "[p] hide ping" } else { "[p] show ping" };
+    let hint_x = area.x + area.width.saturating_sub(hint.len() as u16 + 1);
+    if hint_x > x + 2 {
+        px(buf, hint_x, area.y, hint, c.text_faint, Modifier::empty());
     }
 }
 
