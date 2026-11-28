@@ -186,6 +186,9 @@ async fn run_single_test(
                         KeyCode::Char('h') => {
                             state.phase = Phase::History;
                         }
+                        KeyCode::Char('p') => {
+                            state.show_ping = !state.show_ping;
+                        }
                         KeyCode::Char('?') => {
                             state.phase = Phase::Help;
                         }

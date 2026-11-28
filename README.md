@@ -21,6 +21,7 @@ It runs ping, download, and upload checks against Cloudflare endpoints and prese
 - Dual-axis history chart in the main dashboard:
   - Download and upload on the left axis in Mbps
   - Ping on the right axis in ms
+  - Toggle ping visibility with `P`
 - In-memory and persisted test history with a dedicated full-screen history view
 - Runtime dark/light theme toggle
 - JSON and CSV export support
@@ -152,6 +153,7 @@ speedtest-tui --export csv
 | `R` | Restart the test |
 | `H` | Open full history view |
 | `T` | Toggle dark/light theme |
+| `P` | Toggle ping visibility on history chart |
 | `E` | Export the current result as JSON |
 | `?` | Open help |
 | `Left` | Page history graph toward older entries |
@@ -167,6 +169,7 @@ speedtest-tui --export csv
 | Key | Action |
 |---|---|
 | `Up` / `Down` | Scroll saved results |
+| `P` | Toggle ping column visibility |
 | `Q` / `Esc` | Return to the dashboard |
 
 ## UI Layout
@@ -228,9 +231,10 @@ The main `TEST HISTORY` panel plots:
 
 - `DL` in orange on the left axis in Mbps
 - `UL` in blue on the left axis in Mbps
-- `Ping` in green on the right axis in ms
+- `Ping` in green on the right axis in ms (toggle with `P`)
 
 This lets you compare throughput changes against latency spikes without scaling ping into fake throughput units.
+Press `P` at any time to hide or show the ping series, its right-side axis, and the ping column in the full history view. The legend updates dynamically and shows a `[p] hide ping` / `[p] show ping` hint.
 
 ### Export behavior
 
